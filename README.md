@@ -1,5 +1,7 @@
 # Shree Sakhi
 
+[Visit Shree Sakhi](https://shreesakhiiiii.vercel.app/)
+
 An educational site about menstrual and pregnancy health. The current deployment is static HTML on Vercel, with a separate Cloudflare Worker sending AI questions to Groq.
 
 ## Run locally
