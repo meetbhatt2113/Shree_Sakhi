@@ -1,55 +1,74 @@
-# Shree Sakhi
+<p align="center">
+  <img src="./shree-sakhi-icon.svg" width="84" alt="">
+</p>
 
-[Visit Shree Sakhi](https://shreesakhiiiii.vercel.app/)
+<h1 align="center">Shree Sakhi</h1>
 
-An educational site about menstrual and pregnancy health. The current deployment is static HTML on Vercel, with a separate Cloudflare Worker sending AI questions to Groq.
+<p align="center">A place to learn about periods, pregnancy and everyday wellbeing, and to prepare questions for a healthcare visit.</p>
+
+<p align="center">
+  <strong><a href="https://shreesakhiiiii.vercel.app/">Visit Shree Sakhi</a></strong> ·
+  <a href="https://shreesakhiiiii.vercel.app/tools.html">Explore tools</a> ·
+  <a href="https://shreesakhiiiii.vercel.app/#ai-voice">Ask Sakhi</a> ·
+  <a href="https://shreesakhiiiii.vercel.app/privacy.html">Privacy</a>
+</p>
+
+## Explore the site
+
+| I want to… | Start here |
+| --- | --- |
+| Read about menstrual health or pregnancy | [Periods](https://shreesakhiiiii.vercel.app/periods.html) · [Pregnancy](https://shreesakhiiiii.vercel.app/pregnancy.html) |
+| Find answers to everyday questions | [FAQs](https://shreesakhiiiii.vercel.app/faqs.html) · [Wellbeing](https://shreesakhiiiii.vercel.app/wellbeing.html) · [Care](https://shreesakhiiiii.vercel.app/care.html) |
+| Organize questions before an appointment | [Visit summary](https://shreesakhiiiii.vercel.app/tools.html#visit-summary) |
+| Ask a question by text or voice | [Ask Sakhi](https://shreesakhiiiii.vercel.app/#ai-voice) offers English, हिन्दी and ગુજરાતી options. Voice support varies by browser and device. Some site content is available only in English. |
+
+> **Health and privacy**  
+> Shree Sakhi provides educational information. AI replies and translations can be wrong. For personal medical decisions, consult a qualified healthcare professional.  
+> The website has question saving disabled. Text and audio still leave your device for processing when you use AI features. Avoid including identifying details. Read the [privacy policy](https://shreesakhiiiii.vercel.app/privacy.html) and [terms](https://shreesakhiiiii.vercel.app/terms.html).
 
 ## Run locally
 
+The pages use HTML, CSS and JavaScript. You can preview them with Python 3 without installing a frontend framework.
+
 ```bash
-python3 -m http.server 8000
+git clone https://github.com/meetbhatt2113/Shree_Sakhi.git
+cd Shree_Sakhi
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8000/index.html`. AI requests still go to the deployed Worker and its CORS policy currently allows only the production domain, so local AI chat needs a separate development origin configuration.
+Open [the local homepage](http://127.0.0.1:8000/index.html). On Windows, use `py -3` in place of `python3`.
 
-## Production work in progress
+**If chat returns a 404 locally**, the static server is working as expected. It serves the pages but does not run Vercel rewrites. To test AI locally, configure a development proxy for the routes below and allow the development origin in a separate Worker configuration.
 
-The current branch corrects misleading form and privacy claims, makes AI failures visible in the browser console, and restricts offline caching to first-party pages. This is a foundation, **not a clinical or legal approval**.
+## How the site works
 
-## Replace the Groq Worker
+Vercel serves the pages. [site.js](site.js) sends requests to the site's own API paths. [vercel.json](vercel.json) forwards them to the [Cloudflare Worker](sakhi-ai-worker.mjs), which handles predefined replies and calls Groq when needed.
 
-The standalone source is [`sakhi-ai-worker.mjs`](sakhi-ai-worker.mjs). In Cloudflare, open **Workers & Pages → sakhi-ai-proxy → Edit code**, replace the Worker source with that file's contents, then deploy. Keep `GROQ_API_KEY` in **Settings → Variables and Secrets** as a Secret. The website posts `{system, message}` and expects `{reply}`; this Worker accepts the same request and ignores browser-supplied system instructions.
+| Browser route | Worker path | Purpose |
+| --- | --- | --- |
+| `/api/sakhi-ai` | `/` | Answer a text question |
+| `/api/sakhi-transcribe` | `/transcribe` | Convert recorded speech to text |
+| `/api/sakhi-voice` | `/speech` | Read a response aloud |
 
-The public page sends requests to `/api/sakhi-ai`. Vercel routes that path to the Worker through `vercel.json`, so the chat interface and browser request URL use the Shree Sakhi domain. The upstream destination still appears in the public repository configuration; a URL is not a secret. The API key stays in the Worker Secret. Deploy the website files and Worker code together, then test text chat and the browser network request on the Vercel site.
+The text endpoint accepts `{system, message}` and returns `{reply}` on success. The Worker ignores browser-supplied system instructions.
 
-The Worker uses deterministic replies for privacy, self-harm concerns, selected medical emergencies, condom failure, and obvious unrelated requests. Other questions still go to Groq. It detects the user's language and rejects obvious script mismatches, but fluent translations and medical accuracy still require human review. Change `GROQ_MODEL` in Cloudflare Variables if your account has access to a better model. Do not set it to a model that the account cannot access.
+## Deploy and verify
 
-Before using the service at scale, add Cloudflare rate limiting and a Groq spending limit. Review every fixed health response and translation with a qualified professional. Test the 20 representative questions again after deployment; a local mock response cannot establish medical accuracy.
+1. **Configure the Worker.** Deploy [sakhi-ai-worker.mjs](sakhi-ai-worker.mjs) to Cloudflare Workers. Store `GROQ_API_KEY` as a Worker secret. Keep it out of browser code and Git. Set `GROQ_MODEL` only if you need a supported alternative.
+2. **Connect the routes.** For a separate deployment, update all three destinations in [vercel.json](vercel.json) and the Worker's allowed origin. Configure rate limiting and provider spending limits before increasing traffic.
+3. **Deploy the full site.** Keep the HTML pages, stylesheets, scripts and [service worker](service-worker.js) together. Review the cache version when changing cached assets.
+4. **Test the deployed build.** Check mobile navigation, trackers, the visit summary and returning visits. Try text, transcription and playback with fictional examples. Confirm that typing still works when microphone permission is denied. Check browser network requests and error messages without logging sensitive prompts.
 
-## Question saving is disabled on the website
+<details>
+<summary><strong>Before enabling question storage, human support or paid services</strong></summary>
 
-The site does not show a question-saving checkbox or deletion button and sends no save request. The D1 schema and dormant Worker support remain in the repository for a future opt-in launch, but no D1 database is required for the current website. Before enabling saving later, set up D1, retention cleanup, privacy review, and consent controls together.
+- The current website does not require D1. Before enabling storage, implement explicit consent, retention cleanup and deletion controls together. Review how hosting, AI and analytics providers process data, especially for minors.
+- Before promising human replies, provide a staffed inbox, an escalation process and abuse protection. Keep planned features clearly labeled.
+- Have qualified reviewers check health content, fixed replies, translations, sources and escalation wording. Verify helpline numbers and hours with the providers. Repeat the 20 representative question checks after deployment. Mock responses cannot establish clinical accuracy.
+- Before accepting payments, review pricing, refunds, invoicing, support contacts, privacy and terms. Keep core educational and emergency information accessible without payment.
 
-Before enabling paid features or human support:
+</details>
 
-1. Have a qualified clinician review health content, dates, escalation language, and cited sources. Recheck helpline numbers and hours with the organizations.
-2. If collecting user questions or callback numbers, build a real backend inbox, staffed workflow, consent notice, retention schedule, deletion process, and abuse protection. Do not re-enable the old browser-only forms.
-3. Add server-side AI rate limiting, budget caps, observability without storing sensitive prompts, and controlled model selection. Keep `GROQ_API_KEY` only in the Worker secret store.
-4. Reconcile the privacy and terms pages against the real hosting, AI, analytics, and payment data flows. Get local professional review before processing health data or minors' information.
-5. Establish a support and complaint contact, payment terms, refunds, invoice/tax handling, and clear separation between educational content and paid services.
+## Contribute
 
-## Possible monetization sequence
-
-Start with free, medically reviewed information and measure whether users return. Test one opt-in paid feature with clear pricing and refunds. Keep emergency information and core educational material accessible without payment. Do not promise a human response unless a staffed service exists.
-
-## Home page redesign (September 2026)
-
-The home page now loads `portal.css` after `refresh.css`. Deploy the updated `index.html`, `portal.css`, and `site.js` together; the service worker version was also raised so returning visitors receive the new styling. The redesign adds direct paths to AI, periods, pregnancy, and tools, as well as a clearly labeled future ideas section. Existing AI, tools, and support sections remain in place.
-
-The future section describes concepts under consideration, not available services. Review the English-only new path cards and future section before advertising the site as fully translated. Check the layout on physical iOS Safari and Android Chrome, especially the voice flow, because voice recognition depends on device and browser support.
-
-## Topic-page layout (September 2026)
-
-The homepage (`index.html`) now leads with Sakhi AI. Topics are separate pages: `periods.html`, `pregnancy.html`, `tools.html`, `faqs.html`, `wellbeing.html`, `care.html`, and `about.html`. All topic pages load the shared stylesheet `portal.css` and script `site.js`; the existing components still use the base styles in `index.html` copied into their page heads and `refresh.css`. Deploy the entire folder together so navigation, scripts, and the service worker remain in sync. Old homepage fragment links to moved topics are redirected by `site.js`.
-
-The site is not live from this local edit. Check text chat, optional question saving/deletion, trackers, tabs, and mobile navigation on the deployed domain after uploading. Voice dictation support depends on the visitor's browser and device; iOS visitors can type questions.
+[Open an issue](https://github.com/meetbhatt2113/Shree_Sakhi/issues) with the page, language, browser, steps to reproduce and expected result. Use fictional data and redact screenshots. For a content correction, include a source and the wording you suggest.
